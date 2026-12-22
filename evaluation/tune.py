@@ -13,10 +13,10 @@ from .mot import CONFIG_FILE, ROOT, SPLIT, Sequence, score, track
 from keepid.tracker import TrackerConfig
 
 SWEEPS = {
-    "det_score_min": [0.5, 0.6, 0.7, 0.8, 0.9],
+    "det_score_min": [0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.98],
     "iou_min": [0.1, 0.2, 0.3, 0.4, 0.5],
     "confirm_hits": [1, 2, 3, 5],
-    "max_lost_s": [0.3, 0.5, 1.0, 1.5, 2.0, 3.0],
+    "max_lost_s": [0.3, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0],
 }
 ROUNDS = 2
 
