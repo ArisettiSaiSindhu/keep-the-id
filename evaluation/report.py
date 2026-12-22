@@ -12,6 +12,11 @@ def main():
     table = ["| Version | Sequence | HOTA | IDF1 | MOTA | ID switches |", "|---|---|---|---|---|---|"]
     record = {}
     for version, on in (("Baseline", False), ("With camera motion", True)):
+        missing = [s.name for s in sequences.values() if on and not s.video.exists()]
+        if missing:
+            print("skipped, preview video missing:", ", ".join(missing))
+            table += [f"| {version} | {k} camera ({s.name[6:8]}) | pending | | | |" for k, s in sequences.items()]
+            continue
         start = time.perf_counter()
         results = {s: track(s, load_config(camera_motion=on)) for s in sequences.values()}
         ms = 1000 * (time.perf_counter() - start) / sum(s.length for s in results)

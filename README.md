@@ -37,7 +37,8 @@ For each frame, the tracker (`keepid/`):
    between frames and fit one shift, rotation and zoom.
 3. **Matches** boxes one to one by largest total overlap, ignoring pairs below a minimum (`association.py`).
    Visible tracks choose first, then lost ones, then unproven ones.
-4. **Starts, keeps or ends** tracks (`tracker.py`). An ID is given only after a few hits in a row. A hidden
+4. **Starts, keeps or ends** tracks (`tracker.py`). An ID is given after `confirm_hits` detections in a
+   row (1 for the clean MOT17 detections, 3 in the product, whose small detector raises more false alarms). A hidden
    target keeps its ID for `max_lost_s` seconds, then a returning one gets a new ID.
 
 ## Results
@@ -46,8 +47,18 @@ Test sequences only. Settings were tuned on 09 and 10 for the baseline, frozen, 
 improvement. See `SEQUENCES.md` and `results/tuning.csv`.
 
 <!-- results -->
-**Not measured yet.** Run the commands below.
+| Version | Sequence | HOTA | IDF1 | MOTA | ID switches |
+|---|---|---|---|---|---|
+| Baseline | still camera (02) | 35.6 | 41.3 | 30.5 | 16 |
+| Baseline | moving camera (13) | 46.1 | 56.8 | 48.1 | 63 |
+| With camera motion | still camera (02) | pending | | | |
+| With camera motion | moving camera (13) | pending | | | |
 <!-- /results -->
+
+Development check on sequence 05 (moving, in neither pair, never used for tuning): camera motion raised IDF1
+from 52.2 to 53.9 and HOTA from 41.3 to 43.0, and cut ID switches from 30 to 19.
+
+Tuning differences under about one point of IDF1 come from two short sequences, so treat them as noise.
 
 IDF1 and HOTA matter most here because they fall when an identity changes. MOTA mostly counts missed and
 false boxes.

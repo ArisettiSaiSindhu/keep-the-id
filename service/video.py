@@ -17,8 +17,10 @@ from .detector import CLASSES
 MAX_SECONDS = 20
 MAX_WIDTH = 1280                       # bigger clips are shrunk; the detector sees 416 px anyway
 CONFIG_FILE = Path(__file__).parent.parent / "tracker_config.json"
-# Settings that belong to this detector, not to the tracker: YOLOX-nano scores are lower
-# than the MOT17 detector's, so the tuned score threshold does not carry over.
+# Two settings belong to the detector, not to the tracker, so the MOT17 values do not carry
+# over. YOLOX-nano gives lower scores, and at this threshold it raises more false alarms,
+# so a target must be seen three times before it gets an ID.
+CONFIRM_HITS = 3
 DETECTOR_SCORE_MIN = float(os.environ.get("DETECTOR_SCORE_MIN", 0.4))
 CAMERA_MOTION = os.environ.get("CAMERA_MOTION", "on") != "off"
 
@@ -29,7 +31,8 @@ class BadClip(ValueError):
 
 def tracker_config() -> TrackerConfig:
     tuned = json.loads(CONFIG_FILE.read_text()) if CONFIG_FILE.exists() else {}
-    return TrackerConfig(**{**tuned, "det_score_min": DETECTOR_SCORE_MIN, "camera_motion": CAMERA_MOTION})
+    return TrackerConfig(**{**tuned, "det_score_min": DETECTOR_SCORE_MIN,
+                            "confirm_hits": CONFIRM_HITS, "camera_motion": CAMERA_MOTION})
 
 
 def check_clip(path) -> None:
