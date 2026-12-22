@@ -1,0 +1,6 @@
+{
+  "det_score_min": 0.5,
+  "iou_min": 0.3,
+  "confirm_hits": 3,
+  "max_lost_s": 1.0
+}
