@@ -1,0 +1,4 @@
+{
+  "tune": {"still": "MOT17-09-FRCNN", "moving": "MOT17-10-FRCNN"},
+  "test": {"still": "MOT17-02-FRCNN", "moving": "MOT17-13-FRCNN"}
+}
