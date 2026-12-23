@@ -58,6 +58,9 @@ improvement. See `SEQUENCES.md` and `results/tuning.csv`.
 | With camera motion | moving camera (13) | 47.9 | 56.6 | 49.0 | 41 |
 <!-- /results -->
 
+Speed on an ASUS Vivobook (Intel Core i7-1255U, 16 GB, Windows 11, in Docker): detector 14.9 ms, camera motion
+2.7 ms and tracking 1.9 ms per frame with 20 targets. More in `results/scaling.md`.
+
 **Did camera motion help? Partly.** On the moving camera, ID switches fell from 63 to 41 and HOTA rose 1.8 points,
 but IDF1 did not improve (56.8 to 56.6). It removed switches without making people keep one ID for longer overall.
 On the still camera there is no motion to correct, and it was slightly worse (one more switch, IDF1 down 0.7). We
