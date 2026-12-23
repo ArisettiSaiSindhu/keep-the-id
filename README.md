@@ -51,17 +51,18 @@ improvement. See `SEQUENCES.md` and `results/tuning.csv`.
 |---|---|---|---|---|---|
 | Baseline | still camera (02) | 35.6 | 41.3 | 30.5 | 16 |
 | Baseline | moving camera (13) | 46.1 | 56.8 | 48.1 | 63 |
-| With camera motion | still camera (02) | pending | | | |
-| With camera motion | moving camera (13) | pending | | | |
+| With camera motion | still camera (02) | 34.8 | 40.6 | 30.5 | 17 |
+| With camera motion | moving camera (13) | 47.9 | 56.6 | 49.0 | 41 |
 <!-- /results -->
 
-Development check on sequence 05 (moving, in neither pair, never used for tuning): camera motion raised IDF1
-from 52.2 to 53.9 and HOTA from 41.3 to 43.0, and cut ID switches from 30 to 19.
+**Did camera motion help? Partly.** On the moving camera, ID switches fell from 63 to 41 and HOTA rose 1.8 points,
+but IDF1 did not improve (56.8 to 56.6). It removed switches without making people keep one ID for longer overall.
+On the still camera there is no motion to correct, and it was slightly worse (one more switch, IDF1 down 0.7). We
+keep it on in the product because that is meant for moving cameras. `CAMERA_MOTION=off` turns it off.
 
-Tuning differences under about one point of IDF1 come from two short sequences, so treat them as noise.
-
-IDF1 and HOTA matter most here because they fall when an identity changes. MOTA mostly counts missed and
-false boxes.
+IDF1 and HOTA matter most here because they fall when an identity changes. MOTA mostly counts missed and false
+boxes. All scores are limited by detection: on 02 the supplied file averages 13.6 boxes per frame for 31 labelled
+people. Tuning differences under about one point of IDF1 come from two short sequences, so treat them as noise.
 
 Reproduce (about 60 MB of downloads, CPU only):
 
@@ -71,8 +72,35 @@ python -m evaluation.fetch_data
 python -m evaluation.tune
 python -m evaluation.report
 python -m evaluation.id_switches moving
+python -m evaluation.id_warnings
 pytest
 ```
+
+## Three ID switches
+
+Green is the old ID, red the new one, dashed blue where the old ID was predicted to be.
+
+**1. The wrong track chose first** (02, frame 273: ID 19 becomes ID 3)
+![](results/id_switches/02_frame273.jpg)
+ID 19 missed one detection, so it became "lost". Next frame its prediction overlapped the person by 0.88, but visible
+tracks choose before lost ones, and ID 3 beside it overlapped by 0.32, above `iou_min` = 0.1. ID 3 took the box.
+The rule that protects visible tracks caused this. Letting both groups compete on overlap would have kept the ID. We
+found this on a test sequence, so we report it and did not change the tracker.
+
+**2. The prediction drifted** (13, frame 657: ID 70 becomes ID 73)
+![](results/id_switches/13_frame657.jpg)
+The person was hidden behind another for 1.9 s. ID 70 coasted on its last speed and ended up beside them with no overlap.
+
+**3. Hidden too long** (02, frame 463: ID 8 becomes ID 45)
+![](results/id_switches/02_frame463.jpg)
+The person had no detection for 7.2 s. The track ended after `max_lost_s` = 5 s, so they returned as a new ID.
+
+## An experiment that failed: warning the operator
+
+We tried to flag IDs the tracker should doubt, such as a new ID beside a lost one. The pass mark, set beforehand, was
+half the warnings correct and half the switches caught. The best rule reached 42% and 42% on the sequences it was
+fitted to, and 28% and 26% on held-out ones. An operator would learn to ignore it, so it is not in the product. Position
+and time alone cannot separate a returning person from a new one; appearance would be the next thing to try.
 
 ## One decision and what it cost
 
