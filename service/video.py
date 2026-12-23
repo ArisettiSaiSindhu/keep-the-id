@@ -9,6 +9,7 @@ from pathlib import Path
 import cv2
 import imageio_ffmpeg
 
+from keepid.appearance import describe
 from keepid.camera import CameraMotion
 from keepid.tracker import Tracker, TrackerConfig
 
@@ -23,6 +24,7 @@ CONFIG_FILE = Path(__file__).parent.parent / "tracker_config.json"
 CONFIRM_HITS = 3
 DETECTOR_SCORE_MIN = float(os.environ.get("DETECTOR_SCORE_MIN", 0.4))
 CAMERA_MOTION = os.environ.get("CAMERA_MOTION", "on") != "off"
+CLOTHING_COLOUR = os.environ.get("CLOTHING_COLOUR", "on") != "off"
 
 
 class BadClip(ValueError):
@@ -32,7 +34,8 @@ class BadClip(ValueError):
 def tracker_config() -> TrackerConfig:
     tuned = json.loads(CONFIG_FILE.read_text()) if CONFIG_FILE.exists() else {}
     return TrackerConfig(**{**tuned, "det_score_min": DETECTOR_SCORE_MIN,
-                            "confirm_hits": CONFIRM_HITS, "camera_motion": CAMERA_MOTION})
+                            "confirm_hits": CONFIRM_HITS, "camera_motion": CAMERA_MOTION,
+                            "appearance": CLOTHING_COLOUR})
 
 
 def check_clip(path) -> None:
@@ -67,7 +70,8 @@ def process(source, target, detector, on_progress) -> dict:
             frame = _fit(frame)
             boxes, scores, labels = detector(frame, DETECTOR_SCORE_MIN)
             motion = camera.update(frame, boxes) if CAMERA_MOTION else None
-            for t in tracker.update(boxes, scores, 1 / fps, labels, motion):
+            looks = describe(frame, boxes) if CLOTHING_COLOUR else None
+            for t in tracker.update(boxes, scores, 1 / fps, labels, motion, looks):
                 _draw(frame, t)
                 entry = seen.setdefault(t.id, {"id": t.id, "first": n, "frames_seen": 0})
                 entry.update(last=n, label=CLASSES[t.label])

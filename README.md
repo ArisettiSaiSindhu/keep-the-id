@@ -40,7 +40,9 @@ For each frame, the tracker (`keepid/`):
    between frames and fit one shift, rotation and zoom.
 3. **Matches** boxes one to one by largest total overlap, ignoring pairs below a minimum (`association.py`).
    Visible tracks choose first, then lost ones, then unproven ones.
-4. **Starts, keeps or ends** tracks (`tracker.py`). An ID is given after `confirm_hits` detections in a
+4. **Checks clothing colour when someone returns** (`appearance.py`). A hidden person's match is refused if the
+   colours differ, and searched for further away if they agree.
+5. **Starts, keeps or ends** tracks (`tracker.py`). An ID is given after `confirm_hits` detections in a
    row (1 for the clean MOT17 detections, 3 in the product, whose small detector raises more false alarms). A hidden
    target keeps its ID for `max_lost_s` seconds, then a returning one gets a new ID.
 
@@ -70,7 +72,7 @@ IDF1 and HOTA matter most here because they fall when an identity changes. MOTA 
 boxes. All scores are limited by detection: on 02 the supplied file averages 13.6 boxes per frame for 31 labelled
 people. Tuning differences under about one point of IDF1 come from two short sequences, so treat them as noise.
 
-Reproduce (about 60 MB of downloads, CPU only):
+Reproduce (about 75 MB of downloads, CPU only):
 
 ```
 pip install -r requirements-dev.txt
@@ -79,10 +81,35 @@ python -m evaluation.tune
 python -m evaluation.report
 python -m evaluation.id_switches moving
 python -m evaluation.id_warnings
+python -m evaluation.followup test
+python -m evaluation.product_check
 pytest
 ```
 
+## Follow-up: clothing colour
+
+On 05, 09 and 10, 71 of the 76 switches left after camera motion came while the person had no detection for most of
+the gap. Position rules did not help (centre distance, direction, growing search areas, varying thresholds: about 20
+variants, none a clear gain). Colour did. We froze its settings, then scored 04 and 11 **once**; they had never been scored.
+
+| Sequence | Version | HOTA | IDF1 | MOTA | ID switches |
+|---|---|---|---|---|---|
+| still camera (04) | Camera motion | 53.0 | 60.7 | 53.1 | 26 |
+| still camera (04) | + clothing colour | 53.7 | 62.9 | 53.1 | 28 |
+| moving camera (11) | Camera motion | 53.8 | 62.9 | 56.4 | 12 |
+| moving camera (11) | + clothing colour | 55.3 | 64.0 | 56.5 | 9 |
+
+It met the rule in `SEQUENCES.md`. The product uses a weaker detector, so we checked it there too, on 05, 09 and 10:
+switches fell from 112 to 95 and mean IDF1 rose 0.8 (`results/product_check.md`). It is therefore on in the product;
+`CLOTHING_COLOUR=off` in a `.env` file turns it off. It is not free: in our own `people.mp4` sample, the woman in black goes undetected for two frames, then
+scores only 0.59 against her stored colours (0.80 needed) and gets a new ID. Without colour she keeps it. The gain
+is modest: mean IDF1 up 1.7, total switches 38 to 37, and two more switches on 04. The main table above is
+unchanged and does not include colour, because 02 and 13 had already been seen.
+
 ## Three ID switches
+
+These are from the version with camera motion only.
+
 
 Green is the old ID, red the new one, dashed blue where the old ID was predicted to be.
 
@@ -90,8 +117,8 @@ Green is the old ID, red the new one, dashed blue where the old ID was predicted
 ![](results/id_switches/02_frame273.jpg)
 ID 19 missed one detection, so it became "lost". Next frame its prediction overlapped the person by 0.88, but visible
 tracks choose before lost ones, and ID 3 beside it overlapped by 0.32, above `iou_min` = 0.1. ID 3 took the box.
-The rule that protects visible tracks caused this. Letting both groups compete on overlap would have kept the ID. We
-found this on a test sequence, so we report it and did not change the tracker.
+The rule that protects visible tracks caused this. Letting both groups compete would have kept this ID, but on 05, 09
+and 10 it raised switches from 76 to 87, so the rule stays.
 
 **2. The prediction drifted** (13, frame 657: ID 70 becomes ID 73)
 ![](results/id_switches/13_frame657.jpg)
@@ -106,7 +133,7 @@ The person had no detection for 7.2 s. The track ended after `max_lost_s` = 5 s,
 We tried to flag IDs the tracker should doubt, such as a new ID beside a lost one. The pass mark, set beforehand, was
 half the warnings correct and half the switches caught. The best rule reached 42% and 42% on the sequences it was
 fitted to, and 28% and 26% on held-out ones. An operator would learn to ignore it, so it is not in the product. Position
-and time alone cannot separate a returning person from a new one; appearance would be the next thing to try.
+and time alone cannot separate a returning person from a new one, which led to the clothing-colour follow-up.
 
 ## One decision and what it cost
 
@@ -117,7 +144,7 @@ even, so their timing is slightly off.
 ## What still fails
 
 - A target hidden for longer than `max_lost_s`, or that leaves the picture and returns, gets a new ID.
-  There is no appearance matching.
+  Clothing colour helps within that time, but not for people dressed alike or in changing light.
 - YOLOX-nano sees the frame at 416 px, so small, distant targets are missed.
 - Camera motion is one flat transform. Strong parallax, or a frame with little background, breaks it; with too
   few points it falls back to "no motion".

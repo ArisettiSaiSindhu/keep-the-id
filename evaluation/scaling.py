@@ -8,6 +8,7 @@ import time
 import cv2
 import numpy as np
 
+from keepid.appearance import describe
 from keepid.camera import CameraMotion
 from keepid.geometry import iou_matrix
 from keepid.motion import BoxFilter
@@ -64,6 +65,8 @@ def main():
     turn = iter(frames * 3)
     print(f"\nPer frame, whatever the crowd: detector {ms(lambda: detector(frames[0], 0.4), 30):.1f} ms, "
           f"camera motion {ms(lambda: motion.update(next(turn), []), 30):.1f} ms")
+    people = np.array([[x, 80, x + 40, 180] for x in range(0, 500, 25)], float)
+    print(f"Clothing colour: {ms(lambda: describe(frames[0], people), 30):.1f} ms for 20 people")
 
 
 if __name__ == "__main__":
