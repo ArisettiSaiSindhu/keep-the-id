@@ -11,6 +11,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from keepid.appearance import describe
 from keepid.camera import CameraMotion
 from keepid.tracker import Tracker, TrackerConfig
 
@@ -79,6 +80,24 @@ class Sequence:
         return np.array(out)
 
 
+    def looks(self):
+        """Clothing colours of every detection, one array per frame, cached on disk."""
+        cache = RUNS / "looks" / f"{self.name}.npz"
+        dets = self.detections()
+        if not cache.exists():
+            capture, out = cv2.VideoCapture(str(self.video)), []
+            for f in range(1, self.length + 1):
+                ok, frame = capture.read()
+                if not ok:
+                    sys.exit(f"{self.video.name} ended at frame {f}, labels have {self.length}")
+                out.append(describe(frame, dets[f][0], scale=self.size[0] / frame.shape[1]))
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            np.savez(cache, np.concatenate(out))
+        rows = np.load(cache)["arr_0"]
+        ends = np.cumsum([len(dets[f][0]) for f in range(1, self.length + 1)])
+        return np.split(rows, ends[:-1])
+
+
 def load_config(**changes) -> TrackerConfig:
     values = json.loads(CONFIG_FILE.read_text()) if CONFIG_FILE.exists() else {}
     return TrackerConfig(**{**values, **changes})
@@ -89,10 +108,12 @@ def track(seq: Sequence, config: TrackerConfig, on_frame=None):
     tracker = Tracker(config)
     dets = seq.detections()
     camera = seq.camera_motion() if config.camera_motion else None
+    looks = seq.looks() if config.appearance else None
     rows = []
     for f in range(1, seq.length + 1):
         out = tracker.update(*dets[f], dt=1 / seq.fps,
-                             camera=None if camera is None else camera[f - 1])
+                             camera=None if camera is None else camera[f - 1],
+                             looks=None if looks is None else looks[f - 1])
         for t in out:
             x1, y1, x2, y2 = t.box
             rows.append([f, t.id, x1 + 1, y1 + 1, x2 - x1, y2 - y1])

@@ -45,7 +45,8 @@ def main():
             best = max(options + [best], key=mean_idf1)
 
     chosen = asdict(best)
-    chosen.pop("camera_motion")  # the improvement is switched on separately, never tuned
+    for later in ("camera_motion", "appearance", "look_refuse", "look_accept"):
+        chosen.pop(later)  # the improvements are switched on separately, never tuned here
     CONFIG_FILE.write_text(json.dumps(chosen, indent=2) + "\n")
     (ROOT / "results").mkdir(exist_ok=True)
     with open(ROOT / "results/tuning.csv", "w", newline="") as f:

@@ -1,4 +1,4 @@
-"""Download the MOT17 labels, four preview videos and TrackEval (about 60 MB).
+"""Download the MOT17 labels, the preview videos and TrackEval (about 75 MB).
 
 Files already in data/ are kept, so you can also place them there by hand.
 """

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .association import associate
+from .association import associate, associate_lost
 from .motion import BoxFilter
 
 TENTATIVE, VISIBLE, LOST = "tentative", "visible", "lost"
@@ -25,6 +25,9 @@ class TrackerConfig:
     confirm_hits: int = 3        # detections in a row before a track gets an ID
     max_lost_s: float = 1.0      # seconds a hidden target keeps its ID
     camera_motion: bool = False  # the improvement: move predictions with the camera
+    appearance: bool = False     # the follow-up: check clothing colour when someone returns
+    look_refuse: float = 0.80    # a returning person must look at least this alike
+    look_accept: float = 0.85    # and this alike to be accepted without overlap
 
 
 @dataclass
@@ -32,6 +35,7 @@ class Track:
     filter: BoxFilter
     score: float
     label: int
+    look: np.ndarray | None = None
     state: str = TENTATIVE
     hits: int = 1
     lost_s: float = 0.0
@@ -59,11 +63,12 @@ class Tracker:
         self.next_id = 1
         self.predicted: list[dict] = []  # last frame's predictions, for explaining ID switches
 
-    def update(self, boxes, scores, dt, labels=None, camera=None) -> list[TrackedBox]:
+    def update(self, boxes, scores, dt, labels=None, camera=None, looks=None) -> list[TrackedBox]:
         """Advance one frame.
 
         boxes (N,4) corners, scores (N,), dt seconds since the previous frame,
-        camera the 2x3 background motion since the previous frame (or None).
+        camera the 2x3 background motion since the previous frame (or None),
+        looks (N,D) clothing colours from appearance.describe (or None).
         """
         cfg = self.config
         boxes = np.asarray(boxes, float).reshape(-1, 4)
@@ -71,6 +76,7 @@ class Tracker:
         labels = np.zeros(len(boxes), int) if labels is None else np.asarray(labels, int)
         keep = scores >= cfg.det_score_min
         boxes, scores, labels = boxes[keep], scores[keep], labels[keep]
+        looks = np.asarray(looks)[keep] if cfg.appearance and looks is not None else None
 
         # 1. Predict where every track should be now.
         for track in self.tracks:
@@ -87,11 +93,16 @@ class Tracker:
         missed = []
         for state in (VISIBLE, LOST, TENTATIVE):
             group = [t for t in self.tracks if t.state == state]
-            matches, free_tracks, free_dets = associate(
-                [t.box for t in group], boxes[free], cfg.iou_min
-            )
+            if state == LOST and looks is not None:
+                matches, free_tracks, free_dets = associate_lost(group, boxes[free], looks[free], cfg)
+            else:
+                matches, free_tracks, free_dets = associate(
+                    [t.box for t in group], boxes[free], cfg.iou_min
+                )
             for t, d in matches:
                 self._hit(group[t], boxes[free[d]], scores[free[d]], labels[free[d]])
+                if looks is not None:   # blend slowly, so one bad crop cannot replace the look
+                    group[t].look = 0.9 * group[t].look + 0.1 * looks[free[d]]
             missed += [group[t] for t in free_tracks]
             free = [free[d] for d in free_dets]
 
@@ -101,7 +112,7 @@ class Tracker:
 
         # 4. Every unexplained detection may be a new target.
         for d in free:
-            track = Track(BoxFilter(boxes[d]), scores[d], labels[d])
+            track = Track(BoxFilter(boxes[d]), scores[d], labels[d], None if looks is None else looks[d])
             self.tracks.append(track)
             self._maybe_confirm(track)
 
