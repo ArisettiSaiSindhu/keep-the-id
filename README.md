@@ -58,7 +58,7 @@ improvement. See `SEQUENCES.md` and `results/tuning.csv`.
 **Did camera motion help? Partly.** On the moving camera, ID switches fell from 63 to 41 and HOTA rose 1.8 points,
 but IDF1 did not improve (56.8 to 56.6). It removed switches without making people keep one ID for longer overall.
 On the still camera there is no motion to correct, and it was slightly worse (one more switch, IDF1 down 0.7). We
-keep it on in the product because that is meant for moving cameras. `CAMERA_MOTION=off` turns it off.
+keep it on in the product because that is meant for moving cameras. Set `CAMERA_MOTION=off` in a `.env` file to turn it off.
 
 IDF1 and HOTA matter most here because they fall when an identity changes. MOTA mostly counts missed and false
 boxes. All scores are limited by detection: on 02 the supplied file averages 13.6 boxes per frame for 31 labelled
