@@ -12,6 +12,9 @@ docker compose up
 Open http://localhost:8080 (the first build takes a few minutes). Sample clips, good and bad, are in
 `samples/`. No internet is needed after the build.
 
+If port 8080 is already in use, pick another: `GATEWAY_PORT=8090 docker compose up`, or in PowerShell
+`$env:GATEWAY_PORT=8090; docker compose up`. Then open http://localhost:8090.
+
 ```
 curl -F file=@samples/people_moving_camera.mp4 http://localhost:8080/track
 # {"job_id": "3f…", "status": "queued", "status_url": "/track/3f…", …}

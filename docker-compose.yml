@@ -1,7 +1,7 @@
 services:
   gateway:            # the one address: serves the page, passes API calls on
     image: nginx:1.27-alpine
-    ports: ["8080:80"]
+    ports: ["${GATEWAY_PORT:-8080}:80"]
     volumes: ["./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
     depends_on:
       tracker: {condition: service_healthy}
