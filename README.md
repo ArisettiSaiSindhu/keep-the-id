@@ -133,7 +133,15 @@ The person had no detection for 7.2 s. The track ended after `max_lost_s` = 5 s,
 We tried to flag IDs the tracker should doubt, such as a new ID beside a lost one. The pass mark, set beforehand, was
 half the warnings correct and half the switches caught. The best rule reached 42% and 42% on the sequences it was
 fitted to, and 28% and 26% on held-out ones. An operator would learn to ignore it, so it is not in the product. Position
-and time alone cannot separate a returning person from a new one, which led to the clothing-colour follow-up.
+and time alone cannot separate a returning person from a new one, which led to the clothing-colour follow-up. Adding
+colour to the warnings did not rescue them: 30% and 23% on held-out sequences. The page shows a fact instead of a
+guess: gaps in each ID's bar mark when it was hidden.
+
+## Two changes we rejected
+
+Both were tried with the product's own detector on 05, 09 and 10, under the rule in `SEQUENCES.md`
+(now: IDF1 48.3, 95 switches). A lower score threshold, 0.35, gave IDF1 49.8 but 98 switches. The larger YOLOX-tiny gave
+IDF1 50.5 and found more people (MOTA 40.0 to 45.6), but 104 switches. Both break the rule that switches must not rise.
 
 ## One decision and what it cost
 
@@ -145,6 +153,10 @@ even, so their timing is slightly off.
 
 - A target hidden for longer than `max_lost_s`, or that leaves the picture and returns, gets a new ID.
   Clothing colour helps within that time, but not for people dressed alike or in changing light.
+- Clothing colour can refuse the right person. Someone who walks in from the picture's edge is first seen cut off, so
+  their stored colours are wrong. After a 0.8 s blank picture in our sample, all three people got new IDs, although two
+  were predicted with 0.67 overlap. Ignoring cut-off boxes sounds right, but on 05, 09 and 10 it gave no gain
+  (IDF1 48.3 to between 46.9 and 48.4), so we did not adopt it.
 - YOLOX-nano sees the frame at 416 px, so small, distant targets are missed.
 - Camera motion is one flat transform. Strong parallax, or a frame with little background, breaks it; with too
   few points it falls back to "no motion".

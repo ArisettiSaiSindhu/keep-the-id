@@ -93,11 +93,15 @@ function finish(job) {
   const time = (s) => `${s.toFixed(1)} s`;
   $("tracks").replaceChildren(...job.tracks.map((t) => {
     const row = document.createElement("tr");
-    const left = (100 * t.first_seen_s) / job.duration_s;
-    const width = Math.max(3, (100 * (t.last_seen_s - t.first_seen_s)) / job.duration_s);
+    const at = (s) => (100 * s) / job.duration_s;
+    const starts = [t.first_seen_s, ...t.hidden_s.map((gap) => gap[1])];
+    const ends = [...t.hidden_s.map((gap) => gap[0]), t.last_seen_s];
+    const bars = starts.map((s, i) => `<i style="left:${at(s)}%;width:${Math.max(1.5, at(ends[i] - s))}%;background:${t.color}"></i>`).join("");
+    const hidden = t.hidden_s.reduce((sum, gap) => sum + gap[1] - gap[0], 0);
+    const label = hidden ? `In view, except ${hidden.toFixed(1)} s hidden` : "In view the whole time";
     row.innerHTML = `<td><button type="button"><span class="swatch" style="background:${t.color}"></span>${t.id}</button></td>
       <td>${time(t.first_seen_s)}</td><td>${time(t.last_seen_s)}</td>
-      <td><span class="span"><i style="margin-left:${left}%;width:${width}%;background:${t.color}"></i></span></td>`;
+      <td><span class="span" role="img" title="${label}" aria-label="${label}">${bars}</span></td>`;
     row.onclick = () => { video.currentTime = t.first_seen_s; };
     row.track = t;
     return row;

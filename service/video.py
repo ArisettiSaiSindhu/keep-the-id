@@ -73,7 +73,9 @@ def process(source, target, detector, on_progress) -> dict:
             looks = describe(frame, boxes) if CLOTHING_COLOUR else None
             for t in tracker.update(boxes, scores, 1 / fps, labels, motion, looks):
                 _draw(frame, t)
-                entry = seen.setdefault(t.id, {"id": t.id, "first": n, "frames_seen": 0})
+                entry = seen.setdefault(t.id, {"id": t.id, "first": n, "last": n, "frames_seen": 0, "hidden": []})
+                if n - entry["last"] > 1:   # it was gone for at least one frame
+                    entry["hidden"].append((entry["last"] + 1, n - 1))
                 entry.update(last=n, label=CLASSES[t.label])
                 entry["frames_seen"] += 1
             if writer is None:
@@ -95,7 +97,8 @@ def process(source, target, detector, on_progress) -> dict:
         "tracks": [{
             "id": e["id"], "label": e["label"],
             "first_seen_s": round(e["first"] / fps, 2), "last_seen_s": round(e["last"] / fps, 2),
-            "frames_seen": e["frames_seen"], "color": "#%02x%02x%02x" % _color(e["id"]),
+            "frames_seen": e["frames_seen"],
+            "hidden_s": [[round(a / fps, 2), round((b + 1) / fps, 2)] for a, b in e["hidden"]], "color": "#%02x%02x%02x" % _color(e["id"]),
         } for e in sorted(seen.values(), key=lambda e: e["id"])],
     }
 

@@ -31,6 +31,11 @@ def test_clip_goes_from_upload_to_tracks_and_video():
     assert state["tracks"]
     for t in state["tracks"]:
         assert 0 <= t["first_seen_s"] <= t["last_seen_s"] <= state["duration_s"]
+        for start, end in t["hidden_s"]:
+            assert t["first_seen_s"] < start < end <= t["last_seen_s"] + 0.01
+        hidden = sum(end - start for start, end in t["hidden_s"])
+        in_view = t["last_seen_s"] - t["first_seen_s"] - hidden
+        assert abs(in_view - t["frames_seen"] / state["fps"]) < 0.15 + 0.02 * len(t["hidden_s"])
     assert client.get(state["video_url"]).headers["content-type"] == "video/mp4"
     assert client.get("/health").json()["ready"]
 

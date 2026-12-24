@@ -38,8 +38,8 @@ td button { color: inherit; text-decoration: none; font-weight: 600; padding: 0;
 tbody tr { cursor: pointer; }
 tbody tr:hover, tbody tr.now { background: var(--panel); }
 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; }
-.span { display: block; width: 90px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
-.span i { display: block; height: 100%; }
+.span { display: block; position: relative; width: 90px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.span i { position: absolute; top: 0; height: 100%; }
 #hint { font-size: .875rem; margin: 10px 0; }
 #side { max-height: 75vh; overflow-y: auto; }
 a { color: var(--accent); }

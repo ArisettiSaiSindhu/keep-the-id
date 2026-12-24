@@ -24,7 +24,8 @@ def find_switches(seq, config):
 
     def on_frame(f, tracker, dets, out):
         frames[f] = {"predicted": copy.deepcopy(tracker.predicted), "dets": dets[0],
-                     "out": {t.id: t.box.copy() for t in out}}
+                     "out": {t.id: t.box.copy() for t in out},
+                     "looks": {t.id: t.look for t in tracker.tracks if t.id is not None}}
         gt_boxes, gt_ids = truth[f]
         ids = list(frames[f]["out"])
         if not ids or not len(gt_ids):
