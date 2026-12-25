@@ -34,7 +34,9 @@ clip never freezes the page. For each frame, the tracker in `keepid/`:
 2. **Moves the predictions with the camera**, using background points. This is the improvement we measured.
 3. **Matches** boxes one to one by largest total overlap. Visible tracks choose first, then hidden ones.
 4. **Checks clothing colour** before giving a returning person their old ID.
-5. **Starts and ends tracks.** A hidden target keeps its ID for up to 5 seconds, so a 2-second gap is survivable if the
+5. **Repairs the finished clip** (`offline.py`): an upload is already complete, so it rejoins broken tracks and fills
+   gaps of up to half a second. Filled-in boxes are drawn thin.
+6. **Starts and ends tracks.** A hidden target keeps its ID for up to 5 seconds, so a 2-second gap is survivable if the
    prediction still overlaps or the colours agree.
 
 ## Results
@@ -56,6 +58,11 @@ the still camera it was slightly worse. IDF1 and HOTA matter most here, because 
 
 **Follow-up:** clothing colour was added later and scored once on two unseen sequences, 04 and 11. Mean IDF1 rose from
 61.8 to 63.4, and ID switches went from 38 to 37. The table above does not include it.
+
+**Whole-clip repair** was added last, with settings chosen on 05, 09 and 10. On 02, 13, 04 and 11, which earlier versions
+had already been scored on, ID switches fell from 105 to 93 and mean IDF1 rose from 56.5 to 57.3. It cannot run live,
+because it needs the end of the clip. With every step on, 13 (moving) reaches HOTA 49.8, IDF1 59.7 and 32 switches,
+against 63 for the baseline. Still camera 02 gets worse, from 16 to 25 switches, mostly from the colour check.
 
 Commands to reproduce, and the ideas that failed, are in [docs/experiments.md](docs/experiments.md).
 

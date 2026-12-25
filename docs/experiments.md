@@ -53,6 +53,8 @@ python -m evaluation.id_switches moving
 python -m evaluation.id_warnings
 python -m evaluation.followup test
 python -m evaluation.product_check
+python -m evaluation.repair development
+python -m evaluation.repair seen
 pytest
 ```
 
@@ -90,6 +92,43 @@ guess: gaps in each ID's bar mark when it was hidden.
 Both were tried with the product's own detector on 05, 09 and 10, under the rule in `SEQUENCES.md`
 (now: IDF1 48.3, 95 switches). A lower score threshold, 0.35, gave IDF1 49.8 but 98 switches. The larger YOLOX-tiny gave
 IDF1 50.5 and found more people (MOTA 40.0 to 45.6), but 104 switches. Both break the rule that switches must not rise.
+
+## Whole-clip repair
+
+Two pieces are joined if the break is under 5 s, their colours agree by at least 0.90, their heights are within 30%, and
+running one forwards and the other backwards brings them within one body height of each other. Longer fills (1 to 3 s)
+raised HOTA and IDF1 further but added ID switches with the product's detector, so we kept half a second.
+
+Development, where the settings were chosen:
+
+| Sequence | Version | HOTA | IDF1 | MOTA | ID switches |
+|---|---|---|---|---|---|
+| 05 | Camera + colour | 44.7 | 58.6 | 47.3 | 21 |
+| 05 | + whole-clip repair | 46.0 | 60.0 | 48.9 | 20 |
+| 09 | Camera + colour | 50.5 | 63.5 | 53.2 | 9 |
+| 09 | + whole-clip repair | 52.9 | 65.5 | 56.4 | 10 |
+| 10 | Camera + colour | 47.0 | 58.5 | 51.3 | 44 |
+| 10 | + whole-clip repair | 48.1 | 60.0 | 52.9 | 41 |
+
+Mean HOTA 47.4 to 49.0, IDF1 60.2 to 61.8, MOTA 50.6 to 52.7; ID switches 74 to 71.
+
+Other sequences, scored once after freezing. Earlier versions had been scored on them, so they are not unseen:
+
+| Sequence | Version | HOTA | IDF1 | MOTA | ID switches |
+|---|---|---|---|---|---|
+| 02 | Camera + colour | 34.5 | 40.5 | 30.4 | 26 |
+| 02 | + whole-clip repair | 35.2 | 41.5 | 31.4 | 25 |
+| 13 | Camera + colour | 48.7 | 58.7 | 49.0 | 42 |
+| 13 | + whole-clip repair | 49.8 | 59.7 | 51.1 | 32 |
+| 04 | Camera + colour | 53.7 | 62.9 | 53.1 | 28 |
+| 04 | + whole-clip repair | 53.7 | 62.7 | 53.4 | 27 |
+| 11 | Camera + colour | 55.3 | 64.0 | 56.5 | 9 |
+| 11 | + whole-clip repair | 56.4 | 65.2 | 57.7 | 9 |
+
+Mean HOTA 48.0 to 48.8, IDF1 56.5 to 57.3, MOTA 47.2 to 48.4; ID switches 105 to 93.
+
+With the product's own detector on 05, 09 and 10: HOTA 36.2 to 37.9, IDF1 48.3 to 51.0, MOTA 40.0 to 42.3, ID switches
+95 to 92.
 
 ## A cue we did not add: the detector's own features
 
