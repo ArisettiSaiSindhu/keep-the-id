@@ -12,6 +12,7 @@ services:
     environment:
       CAMERA_MOTION: ${CAMERA_MOTION:-on}
       CLOTHING_COLOUR: ${CLOTHING_COLOUR:-on}
+      TRACK_REPAIR: ${TRACK_REPAIR:-on}
     volumes: ["jobs:/jobs"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
